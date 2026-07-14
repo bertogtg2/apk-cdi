@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CDI 15000 RPM Xtreme Tuner</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background-color: #0f172a; color: #f8fafc; padding: 15px; text-align: center; }
+        .container { max-width: 500px; margin: 0 auto; }
+        .card { background: #1e293b; padding: 15px; border-radius: 14px; margin-bottom: 12px; border: 1px solid #334155; text-align: left; }
+        h2, h3 { text-align: center; margin-top: 0; color: #38bdf8; }
+        button { background-color: #0284c7; color: white; border: none; padding: 10px 14px; font-size: 14px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        button:active { transform: scale(0.98); }
+        .btn-full { width: 100%; padding: 12px; font-size: 15px; margin-top: 5px; }
+        .btn-disconnect { background-color: #ef4444; }
+        .btn-send { background-color: #10b981; min-width: 70px; }
+        .btn-send:active { background-color: #059669; }
+        .flex-box { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; }
+        .input-row { background: #111827; padding: 10px; border-radius: 8px; margin-bottom: 8px; border-left: 4px solid #38bdf8; display: flex; justify-content: space-between; align-items: center; }
+        .label-text { font-weight: 600; font-size: 14px; color: #94a3b8; }
+        .input-group { display: flex; gap: 8px; align-items: center; }
+        input[type=number] { background-color: #1e293b; color: #ffffff; border: 1px solid #475569; padding: 8px; border-radius: 6px; width: 65px; text-align: center; font-size: 14px; font-weight: bold; }
+        input[type=number]:focus { border-color: #38bdf8; outline: none; }
+        .status { font-weight: bold; padding: 10px; border-radius: 8px; background: #27272a; text-align: center; margin-bottom: 12px; color: #ef4444; }
+        .connected { color: #10b981; background: #064e3b; }
+        input[type=checkbox] { width: 22px; height: 22px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>CDI PROGRAMABLE BY JGX</h2>
+    <div id="status" class="status">STATUS: TERPUTUS</div>
+
+    <div class="card">
+        <button id="connectBtn" class="btn-full" onclick="hubungkanBLE()">🔗 SCAN & HUBUNGKAN CDI</button>
+        <button id="disconnectBtn" class="btn-full btn-disconnect" onclick="putuskanBLE()" style="display:none;">🛑 PUTUSKAN KONEKSI</button>
+    </div>
+
+    <!-- FITUR KONFIGURASI MAGNET DERAJAT -->
+    <div class="card">
+        <h3>⚙️ KONFIGURASI MAGNET & PULSER</h3>
+        <div class="flex-box" style="background: #111827; padding: 10px; border-radius: 8px; margin-bottom: 8px;">
+            <span class="label-text">Panjang Pulser (Derajat)</span>
+            <div class="input-group">
+                <input type="number" id="pulser_len" value="14">
+                <button class="btn-send" onclick="kirimDariInput('LENGTH', 'pulser_len')">SET</button>
+            </div>
+        </div>
+        <div class="flex-box" style="background: #111827; padding: 10px; border-radius: 8px;">
+            <span class="label-text">Sudut Pulser Dasar (TMA)</span>
+            <div class="input-group">
+                <input type="number" id="pulser_ang" value="15">
+                <button class="btn-send" onclick="kirimDariInput('PANGLE', 'pulser_ang')">SET</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FITUR IDLE, LIMITER & MELEDAK -->
+    <div class="card">
+        <h3>💨 DASHBOARD FITUR KONTROL</h3>
+        <div class="flex-box">
+            <span>Mode Idle Rumble</span>
+            <input type="checkbox" id="rumble" onchange="kirimKombinasiMode(1)">
+        </div>
+        <div class="flex-box">
+            <span>Mode Idle Drumband</span>
+            <input type="checkbox" id="drumband" onchange="kirimKombinasiMode(2)">
+        </div>
+        <div class="flex-box" style="color: #f59e0b; font-weight: bold;">
+            <span>🔥 MODE MELEDAK (Backfire)</span>
+            <input type="checkbox" id="meledak" onchange="kirimParam('BACKFIRE', this.checked ? 1 : 0)">
+        </div>
+        
+        <div class="flex-box" style="margin-top:15px; background: #111827; padding: 10px; border-radius: 8px; border-left: 4px solid #ef4444;">
+            <span class="label-text" style="color: #fca5a5;">RPM LIMITER</span>
+            <div class="input-group">
+                <input type="number" id="input_limiter" value="15000" style="width: 80px;" min="4000" max="16000" step="100">
+                <button class="btn-send" onclick="kirimDariInput('LIMIT', 'input_limiter')">SEND</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SETTING MAP DERAJAT HINGGA 15000 RPM -->
+    <div class="card">
+        <h3>📊 SETTING DERAJAT PENGAPIAN (MAX 15000 RPM)</h3>
+        <p style="font-size:11px; color:#94a3b8; margin-top:-10px; text-align:center;">Ketik angka derajat lalu tekan tombol SEND.</p>
+        
+        <div class="input-row"><span class="label-text">500 RPM (Start)</span><div class="input-group"><input type="number" id="rpm_500" value="5"><span>°</span><button class="btn-send" onclick="kirimDariInput(0, 'rpm_500')">SEND</button></div></div>
+        <div class="input-row"><span class="label-text">1000 RPM</span><div class="input-group"><input type="number" id="rpm_1000" value="5"><span>°</span><button class="btn-send" onclick="kirimDariInput(1, 'rpm_1000')">SEND</button></div></div>
+        <div class="input-row"><span class="label-text">2000 RPM</span><div class="input-group"><input type="number" id="rpm_2000" value="5"><span>°</span><button class="btn-send" onclick="kirimDariInput(2, 'rpm_2000')">SEND</button></div></div>
+        <div class="input-row"><span class="label-text">3000 RPM</span><div class="input-group"><input type="number" id="rpm_3000" value="5"><span>°</span><button class="btn-send" onclick="kirimDariInput(3, 'rpm_3000')">SEND</button></div></div>
+        <div class="input-row"><span class="label-text">4000 RPM</span><div class="input-group"><input type="number" id="rpm_4000" value="5"><span>°</span><button class="btn-send" onclick="kirimDariInput(4, 'rpm_4000')">SEND</button></div></div>
+        <div class="input-row"><span class="label-text">5000 RPM</span><div class="input-group"><input type="number" id="rpm_5000" value="35"><span>°</span><button class="btn-send" onclick="kirimDariInput(5, 'rpm_5000')">SEND</button></div></div>
+        <div class="input-row"><span class="label-text">6000 RPM</span><div class="input-group"><input type="number" id="rpm_6000" value="41"><span>°</span><button class="btn-send" onclick="kirimDariInput(6, 'rpm_6000')">SEND</button></div></div>
+        <div class="input-row"><span class="label-text">7000 RPM</span><div class="input-group"><input type="number" id="rpm_7000" value="40"><span>°</span><button class="btn-send" onclick="kirimDariInput(7, 'rpm_7000')">SEND</button></div></div>
+        <div class="input-row"><span class="label-text">8000 RPM</span><div class="input-group"><input type="number" id="rpm_8000" value="40"><span>°</span><button class="btn-send" onclick="kirimDariInput(8, 'rpm_8000')">SEND</button></div></div>
+        <div class="input-row"><span class="label-text">9000 RPM</span><div class="input-group"><input type="number" id="rpm_9000" value="40"><span>°</span><button class="btn-send" onclick="kirimDariInput(9, 'rpm_9000')">SEND</button></div></div>
+        <div class="input-row"><span class="label-text">10000 RPM</span><div class="input-group"><input type="number" id="rpm_10000" value="35"><span>°</span><button class="btn-send" onclick="kirimDariInput(10, 'rpm_10000')">SEND</button></div></div>
+        <div class="input-row"><span class="label-text">11000 RPM</span><div class="input-group"><input type="number" id="rpm_11000" value="30"><span>°</span><button class="btn-send" onclick="kirimDariInput(11, 'rpm_11000')">SEND</button></div></div>
+        <div class="input-row"><span class="label-text">12000 RPM</span><div class="input-group"><input type="number" id="rpm_12000" value="23"><span>°</span><button class="btn-send" onclick="kirimDariInput(12, 'rpm_12000')">SEND</button></div></div>
+        <div class="input-row"><span class="label-text">13000 RPM</span><div class="input-group"><input type="number" id="rpm_13000" value="17"><span>°</span><button class="btn-send" onclick="kirimDariInput(13, 'rpm_13000')">SEND</button></div></div>
+        <div class="input-row"><span class="label-text">14000 RPM</span><div class="input-group"><input type="number" id="rpm_14000" value="15"><span>°</span><button class="btn-send" onclick="kirimDariInput(14, 'rpm_14000')">SEND</button></div></div>
+        <div class="input-row"><span class="label-text">15000 RPM</span><div class="input-group"><input type="number" id="rpm_15000" value="15"><span>°</span><button class="btn-send" onclick="kirimDariInput(15, 'rpm_15000')">SEND</button></div></div>
+    </div>
+</div>
+
+<script>
+    const SERVICE_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+    const CHAR_TX_UUID = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+    const CHAR_RX_UUID = "beb5483e-36e1-4688-b7f5-ea07361b26a9";
+    
+    let bleDevice = null, rxCharacteristic = null, txCharacteristic = null;
+
+    async function hubungkanBLE() {
+        try {
+            bleDevice = await navigator.bluetooth.requestDevice({
+                filters: [{ name: 'CDI_SHOGUN_BLE' }],
+                optionalServices: [SERVICE_UUID]
+            });
+            const server = await bleDevice.gatt.connect();
+            const service = await server.getPrimaryService(SERVICE_UUID);
+            txCharacteristic = await service.getCharacteristic(CHAR_TX_UUID);
+            rxCharacteristic = await service.getCharacteristic(CHAR_RX_UUID);
+            
+            await txCharacteristic.startNotifications();
